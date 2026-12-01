@@ -78,3 +78,9 @@ Proof verification requires BN254 SRS (Structured Reference String) data. The C+
 ## Consumer
 
 Primary consumer is [xion](https://github.com/burnt-labs/xion) (`x/zk/` module) which imports this package for on-chain UltraHonk proof verification.
+
+## Learned rules
+
+<!-- tribunal:learned-rules:start -->
+- Put shared agent instructions in `AGENTS.md`; keep `CLAUDE.md` as the single line `@AGENTS.md` rather than duplicating those instructions, and retain `.github/copilot-instructions.md` as a separate instruction file.
+<!-- tribunal:learned-rules:end -->
