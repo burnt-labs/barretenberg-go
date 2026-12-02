@@ -2,8 +2,8 @@
   "files": {
     "memory/INDEX.md": "ca231376f6eede7c7bbb835202696598985dcc565c89a86b4526b717cfd2c439",
     "memory/notes/verification-crs-in-memory-initialization.md": "0565d34f35877a110fa87021d51c777a0132ff62e57f8a404e311f687b17a4d5",
-    "stats.json": "58c9cea2b50ffd997d6aa39cbd43726f992f24c02b9c31dc165c88b3b5f2cb82"
+    "stats.json": "087e93fbc69ecca1b20977689821f65369dcb593a571ee83699bd3ff74cada3f"
   },
-  "sealed": "035a88cf3ea5073b87fb3ed3df76c7f046ac27a4",
+  "sealed": "caf2802dbc7774e95c23a91e543156e95dd3fa74",
   "version": 1
 }
