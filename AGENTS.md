@@ -47,9 +47,9 @@ The build script (`scripts/build-wrapper.sh`) downloads Aztec's pre-built `libbb
 
 ## CI
 
-`.github/workflows/release.yml` builds every platform variant on push to main (when source files change) or on workflow_dispatch, and runs the consumer link test. Every job runs on Ubicloud: the org has no standard GitHub-hosted capacity, so a `macos-*` label never starts. The macOS archives are cross-built inside `goreleaser-cross` with its osxcross clang and macOS SDK, `AR=llvm-ar` and `STRIP=llvm-strip` (`.github/workflows/darwin-archives.yml`); the consumer link test links (but cannot run) the macOS test binaries there. The `assets` job collects the `libbarretenberg_<platform>.a` archives and `checksums.txt`. The `publish` job (main only, the one job with a write token) then uses `go-semantic-release` to determine the next semver from conventional commit messages and publishes a GitHub Release tagged at the built commit with those assets. Nothing is written to `main`. A `workflow_dispatch` on any other branch is a dry run that stops before `publish`.
+`.github/workflows/release.yml` builds every platform variant on push to main (when source files change), on a pushed `v*` tag, or on workflow_dispatch, and runs the consumer link test. Every job runs on Ubicloud: the org has no standard GitHub-hosted capacity, so a `macos-*` label never starts. The macOS archives are cross-built inside `goreleaser-cross` with its osxcross clang and macOS SDK, `AR=llvm-ar` and `STRIP=llvm-strip` (`.github/workflows/darwin-archives.yml`); the consumer link test links (but cannot run) the macOS test binaries there. The `assets` job collects the `libbarretenberg_<platform>.a` archives and `checksums.txt`. Only a pushed release tag publishes. The workflow never creates a tag, because a tag GitHub writes (`gh release create --target`, semantic-release) is lightweight and unsigned. To release, pick the next semver by hand and push a signed annotated tag on a commit of `main`: `git tag -s -m vX.Y.Z vX.Y.Z <sha> && git tag -v vX.Y.Z && git push origin vX.Y.Z`. The `release-tag` job (`scripts/check-release-tag.sh`) refuses a lightweight tag, a tag GitHub does not verify, a tag on another commit, or a commit not on `main`. The `publish` job (the one job with a write token) then creates the GitHub Release for that tag with `gh release create --verify-tag` and those assets. Nothing is written to `main`. A push to `main` or a `workflow_dispatch` is a build and test run that stops before `publish`.
 
-Conventional commit prefixes: `feat:` = minor bump, `fix:` = patch bump, `feat!:` or `BREAKING CHANGE:` = major bump.
+Version bumps follow the conventional commit prefixes since the last tag: `feat:` = minor, `fix:` = patch, `feat!:` or `BREAKING CHANGE:` = major.
 
 ## Testing
 
@@ -65,7 +65,7 @@ This wraps Aztec's barretenberg library from [aztec-packages](https://github.com
 2. Update SHA256 checksums for all upstream platform tarballs
 3. Rebuild: `make build-all`
 4. Run tests
-5. Push to main (CI will create a release with the new archives)
+5. Merge to main, then push a signed annotated release tag (see CI) so the release workflow publishes the new archives
 
 ## CRS (Common Reference String)
 
