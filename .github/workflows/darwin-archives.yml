@@ -1,0 +1,54 @@
+name: Darwin Archives
+
+# Builds the macOS archives on Ubicloud inside goreleaser-cross, with the
+# osxcross clang and macOS SDK that xion's darwin release build links with.
+# The org has no standard GitHub-hosted macOS capacity, so a macos-* runner
+# label never starts. Uploads lib-darwin_<arch> artifacts for the release and
+# for the consumer link test.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - platform: darwin_amd64
+            cxx: o64-clang++
+          - platform: darwin_arm64
+            cxx: oa64-clang++
+
+    runs-on: ubicloud-standard-4
+    container: ghcr.io/goreleaser/goreleaser-cross:v1.26.10
+    env:
+      # The newest goreleaser-cross 1.26 image ships go1.26.10; check the
+      # archive with go1.26.12, whose cmd/go rejects embedded linker options.
+      GOTOOLCHAIN: go1.26.12
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+
+      - name: Build wrapper
+        env:
+          CXX: ${{ matrix.cxx }}
+          # cctools-compatible archiver and strip for Mach-O; GNU binutils
+          # cannot write a Mach-O symbol table.
+          AR: llvm-ar
+          STRIP: llvm-strip
+        run: ./scripts/build-wrapper.sh --platform ${{ matrix.platform }}
+
+      - name: Check archive for embedded linker options
+        run: go run ./scripts/check-archive lib/${{ matrix.platform }}/libbarretenberg.a
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lib-${{ matrix.platform }}
+          path: lib/${{ matrix.platform }}/libbarretenberg.a
+          if-no-files-found: error

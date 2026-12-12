@@ -47,16 +47,6 @@ jobs:
             aztec_os: linux
             musl: true
             cross_compile: true
-          - platform: darwin_amd64
-            runner: macos-15
-            aztec_arch: amd64
-            aztec_os: darwin
-            cross_compile: true
-          - platform: darwin_arm64
-            runner: macos-latest
-            aztec_arch: arm64
-            aztec_os: darwin
-            cross_compile: false
 
     runs-on: ${{ matrix.runner }}
 
@@ -103,8 +93,12 @@ jobs:
           name: lib-${{ matrix.platform }}
           path: lib/${{ matrix.platform }}/libbarretenberg.a
 
+  # macOS archives: cross-built on Ubicloud (see darwin-archives.yml).
+  build-darwin:
+    uses: ./.github/workflows/darwin-archives.yml
+
   consumer-link:
-    needs: build
+    needs: [build, build-darwin]
     uses: ./.github/workflows/consumer-link.yml
 
   # The release assets are the distribution channel: consumers (xion's
@@ -113,7 +107,7 @@ jobs:
   # module zip only carries the lib/ LFS pointers, so nothing is committed back
   # to main here; main only changes through pull requests.
   assets:
-    needs: [build, consumer-link]
+    needs: [build, build-darwin, consumer-link]
     runs-on: ubicloud-standard-2
 
     steps:

@@ -299,7 +299,7 @@ ${AR:-ar} rcs "$OUTPUT_CANDIDATE" "$WRAPPER_O" ${EXTRA_OBJECTS[@]+"${EXTRA_OBJEC
 # This is critical for staying under GitHub's 100MB file size limit.
 echo "  Stripping debug symbols..."
 if [[ "$AZTEC_OS" == "darwin" ]]; then
-    strip -S "$OUTPUT_CANDIDATE" 2>/dev/null || true
+    ${STRIP:-strip} -S "$OUTPUT_CANDIDATE" 2>/dev/null || true
 else
     ${STRIP:-strip} --strip-debug "$OUTPUT_CANDIDATE" 2>/dev/null || true
 fi

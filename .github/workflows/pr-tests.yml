@@ -80,6 +80,9 @@ jobs:
           name: lib-${{ matrix.platform }}
           path: lib/${{ matrix.platform }}/libbarretenberg.a
 
+  build-darwin:
+    uses: ./.github/workflows/darwin-archives.yml
+
   consumer-link:
-    needs: test
+    needs: [test, build-darwin]
     uses: ./.github/workflows/consumer-link.yml
