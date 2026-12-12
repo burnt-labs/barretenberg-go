@@ -11,7 +11,12 @@ on:
 jobs:
   goreleaser-cross:
     runs-on: ubicloud-standard-4
-    container: ghcr.io/goreleaser/goreleaser-cross:v1.25.3
+    container: ghcr.io/goreleaser/goreleaser-cross:v1.26.10
+    env:
+      # The newest goreleaser-cross 1.26 image ships go1.26.10. Link with
+      # go1.26.12, whose cmd/go rejects archives with embedded linker options,
+      # as consumers on a patched toolchain do.
+      GOTOOLCHAIN: go1.26.12
 
     steps:
       - uses: actions/checkout@v5
@@ -29,6 +34,9 @@ jobs:
           for platform in linux_amd64_musl linux_arm64_musl; do
             cp "artifacts/lib-${platform}/libbarretenberg.a" "lib/${platform}/libbarretenberg.a"
           done
+
+      - name: Check archives for embedded linker options
+        run: go run ./scripts/check-archive lib/linux_amd64_musl/libbarretenberg.a lib/linux_arm64_musl/libbarretenberg.a
 
       - name: Install pinned Zig toolchain
         run: ./scripts/install-zig.sh /opt/zig-0.14.1 >> "$GITHUB_PATH"

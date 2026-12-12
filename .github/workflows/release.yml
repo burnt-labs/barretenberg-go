@@ -66,7 +66,9 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: "1.25"
+          # cmd/go has rejected archives with embedded linker options since
+          # go1.26.11; build and test with a toolchain that enforces it.
+          go-version: "1.26.12"
 
       - name: Install libc++ (Linux)
         if: startsWith(matrix.platform, 'linux_') && matrix.musl != true
@@ -83,6 +85,9 @@ jobs:
           CXX: ${{ matrix.musl && 'zig-c++' || '' }}
           AR: ${{ matrix.musl && 'zig-ar' || '' }}
         run: ./scripts/build-wrapper.sh --platform ${{ matrix.platform }}
+
+      - name: Check archive for embedded linker options
+        run: go run ./scripts/check-archive lib/${{ matrix.platform }}/libbarretenberg.a
 
       - name: Run tests
         if: matrix.cross_compile != true

@@ -1,4 +1,4 @@
-.PHONY: build build-all build-linux_amd64_musl build-linux_arm64_musl test clean bench
+.PHONY: build build-all build-linux_amd64_musl build-linux_arm64_musl check-archive test clean bench
 
 PLATFORM := $(shell go env GOOS)_$(shell go env GOARCH)
 ZIG_DIR ?= $(or $(XDG_CACHE_HOME),/tmp)/barretenberg-go/zig-0.14.1-$(shell uname -m)
@@ -19,6 +19,11 @@ build-linux_amd64_musl build-linux_arm64_musl: build-%:
 
 # Build for all platforms (requires cross-compilation toolchains)
 build-all: build-linux_amd64 build-linux_amd64_musl build-linux_arm64 build-linux_arm64_musl build-darwin_amd64 build-darwin_arm64
+
+# Fail if the archive for the current platform carries sections cmd/go refuses
+# to link (embedded linker options, LTO). CI runs this on every platform.
+check-archive:
+	go run ./scripts/check-archive lib/$(PLATFORM)/libbarretenberg.a
 
 # Run tests (requires lib/<platform>/libbarretenberg.a to exist)
 test:
