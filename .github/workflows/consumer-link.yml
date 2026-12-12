@@ -11,7 +11,7 @@ on:
 jobs:
   goreleaser-cross:
     runs-on: ubicloud-standard-4
-    container: ghcr.io/goreleaser/goreleaser-cross:v1.26.10
+    container: ghcr.io/goreleaser/goreleaser-cross:v1.26.10@sha256:4ddb0de02f2eaac64d2b33e16d1d702d800db6a110154f8768f283858fb26c02
     env:
       # The newest goreleaser-cross 1.26 image ships go1.26.10. Link with
       # go1.26.12, whose cmd/go rejects archives with embedded linker options,
@@ -19,18 +19,18 @@ jobs:
       GOTOOLCHAIN: go1.26.12
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           lfs: false
 
       - name: Download musl archives
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: lib-linux_*_musl
           path: artifacts/
 
       - name: Download macOS archives
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: lib-darwin_*
           path: artifacts/
