@@ -2,5 +2,5 @@
 
 _Generated; do not edit by hand. Read full notes with memory_read._
 
-## module
-- **Verification initializes a minimal in-memory BN254 CRS once** (`verification-crs-in-memory-initialization`) ["wrapper/barretenberg_wrapper.cpp"] — `bb_verify_proof` initializes the BN254 CRS with `std::call_
+## gotcha
+- **Linux archive merging preserves upstream linker metadata** (`linux-archive-inherited-linker-metadata`) ["{scripts/build-wrapper.sh,barretenberg/link_linux_*.go}"] — The Linux archive build copies Aztec's archive wholesale and

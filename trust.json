@@ -1,7 +1,9 @@
 {
   "files": {
+    "memory/INDEX.md": "8bafa898b2eca4d1176b6912273bb7713dc768feb0425fc8f304ce266b20c046",
+    "memory/notes/linux-archive-inherited-linker-metadata.md": "e3defdbfe940e348c634c3bf93082f6798ef10ec1974c085f6351fb36003955b",
     "stats.json": "43bac5155258c3d7f117a1bb6edbf378d3bd4139753105a7bef8345da40eba7b"
   },
-  "sealed": "6beebad396a6aaaed35064e69280f2b72cf35e95",
+  "sealed": "cce3e7abc73971e0ea156256bbe7469d0a1ee990",
   "version": 1
 }
