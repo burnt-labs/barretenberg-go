@@ -85,7 +85,7 @@ func checkArchive(path string) ([]finding, int, error) {
 
 	magic := make([]byte, 8)
 	if _, err := io.ReadFull(f, magic); err != nil || string(magic) != "!<arch>\n" {
-		return nil, 0, fmt.Errorf("not an ar archive (an LFS pointer?)")
+		return nil, 0, fmt.Errorf("not an ar archive")
 	}
 
 	var (

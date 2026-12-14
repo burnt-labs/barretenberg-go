@@ -2,8 +2,9 @@
 *.o
 *.a.tmp
 
-# Pre-built static archives are committed for zero-bootstrap Go module usage.
-# Only ignore temp build artifacts, not the final .a files.
+# Static archives are built locally or downloaded from the GitHub Release;
+# they are never committed (see lib/README.md).
+lib/**/*.a
 
 # Design docs (local only)
 docs/
