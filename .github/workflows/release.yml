@@ -107,9 +107,9 @@ jobs:
 
   # The release assets are the distribution channel: consumers (xion's
   # scripts/download-barretenberg.sh) fetch libbarretenberg_<platform>.a from
-  # the release and check it against checksums they commit themselves. The Go
-  # module zip only carries the lib/ LFS pointers, so nothing is committed back
-  # to main here; main only changes through pull requests.
+  # the release and check it against checksums they commit themselves. Archives
+  # are never committed, so nothing is written back to main here; main only
+  # changes through pull requests.
   assets:
     needs: [build, build-darwin, consumer-link]
     runs-on: ubicloud-standard-2

@@ -33,6 +33,6 @@ test:
 bench:
 	go test -bench=. -benchmem -run=^$$ ./...
 
-# Clean temporary build artifacts (does not remove committed lib/*.a files)
+# Clean temporary build artifacts (does not remove built lib/*.a files)
 clean:
 	rm -rf /tmp/bb-build-*

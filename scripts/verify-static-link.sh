@@ -39,8 +39,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 LIB="$REPO_ROOT/lib/linux_${ARCH}_musl/libbarretenberg.a"
 MIN_STACK=$((8 * 1024 * 1024))
 
-if [[ ! -f "$LIB" ]] || head -c 64 "$LIB" | grep -q 'git-lfs'; then
-    echo "$LIB is missing or is an LFS pointer" >&2
+if [[ ! -f "$LIB" ]] || [[ "$(head -c 8 "$LIB")" != '!<arch>' ]]; then
+    echo "$LIB is missing or is not an ar archive" >&2
     exit 1
 fi
 
