@@ -20,7 +20,7 @@ include/                   C header (barretenberg_wrapper.h) — defines bb_erro
 scripts/build-wrapper.sh   Build script: downloads Aztec .a, compiles wrapper, merges archives
 lib/<os>_<arch>/           Static archives (gitignored; built by `make build` or downloaded from releases)
 checksums.json             Aztec release version (aztec_tag) and SHA256 checksums for platform tarballs
-.github/workflows/release.yml   CI: builds all platform variants, creates GitHub Release with assets
+.github/workflows/release.yml   CI: builds all platform variants; a signed release tag publishes a GitHub Release with assets
 Makefile                   Convenience targets
 go.mod                     Module: github.com/burnt-labs/barretenberg-go (go 1.25, zero dependencies, no go.sum)
 ```
@@ -46,12 +46,7 @@ make clean          # Removes /tmp/bb-build-* temp dirs (does NOT delete lib/)
 
 ## CI pipeline
 
-`.github/workflows/release.yml` triggers on push to main (when source/build files change) or `workflow_dispatch`.
-
-1. **build** job (4-platform matrix): builds archive, runs tests (skipped for cross-compiled darwin_amd64), uploads artifact
-2. **release** job: downloads all artifacts, runs `go-semantic-release` (dry) to determine version from conventional commits (`feat:` = minor, `fix:` = patch, `feat!:` / `BREAKING CHANGE:` = major), creates GitHub Release with `libbarretenberg_<platform>.a` assets
-
-Runners: `ubuntu-latest` (linux_amd64), `ubuntu-24.04-arm` (linux_arm64), `macos-15` (darwin_amd64 cross-compile), `macos-latest` (darwin_arm64). The darwin_amd64 build requires macOS 15+ (Xcode 16) for full C++20 support in Aztec headers.
+`.github/workflows/release.yml` builds every platform variant on Ubicloud runners on push to main (when source/build files change), on a pushed `v*` tag, or on `workflow_dispatch`, and runs the consumer link test. Only a pushed signed, annotated `vX.Y.Z` tag on a commit of main publishes a GitHub Release with the `libbarretenberg_<platform>.a` assets; the workflow never creates a tag. See AGENTS.md, "CI", for the release steps.
 
 ## Key facts for making changes
 

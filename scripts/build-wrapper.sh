@@ -17,6 +17,7 @@
 #   - python3 (for reading checksums.json)
 #   - curl
 #   - ar or llvm-ar (honours $AR; defaults to ar)
+#   - objcopy or llvm-objcopy for Linux targets (honours $OBJCOPY; defaults to objcopy)
 #   - git (for sparse-checkout of headers)
 
 set -euo pipefail
@@ -231,9 +232,13 @@ if [[ "$AZTEC_OS" == "darwin" ]]; then
     fi
 fi
 
+# -fno-autolink: emit no embedded linker options (.linker-options/.deplibs on
+# ELF, LC_LINKER_OPTION on Mach-O). cmd/go refuses to link an archive that
+# carries them (see Step 5); consumers pass the libraries explicitly.
 CLANG_FLAGS=(
     -std=c++20
     -fPIC
+    -fno-autolink
     -O2
     -fvisibility=hidden
     -fvisibility-inlines-hidden
@@ -294,9 +299,26 @@ ${AR:-ar} rcs "$OUTPUT_CANDIDATE" "$WRAPPER_O" ${EXTRA_OBJECTS[@]+"${EXTRA_OBJEC
 # This is critical for staying under GitHub's 100MB file size limit.
 echo "  Stripping debug symbols..."
 if [[ "$AZTEC_OS" == "darwin" ]]; then
-    strip -S "$OUTPUT_CANDIDATE" 2>/dev/null || true
+    ${STRIP:-strip} -S "$OUTPUT_CANDIDATE" 2>/dev/null || true
 else
     ${STRIP:-strip} --strip-debug "$OUTPUT_CANDIDATE" 2>/dev/null || true
+fi
+
+# ── Step 5: Remove embedded linker options from every member ─────────────────
+# Since go1.26.11, cmd/go rejects any archive on a #cgo LDFLAGS -L path whose
+# ELF members carry SHT_LLVM_LINKER_OPTIONS (.linker-options) or
+# SHT_LLVM_DEPENDENT_LIBRARIES (.deplibs) sections, even empty ones ("disallowed
+# ELF embedded linker options section"). Aztec's pre-built objects come with an
+# empty .linker-options section each, so remove both sections from every
+# member. Consumers link libc++, libm and libpthread through the link_*.go
+# LDFLAGS, not through these sections. CI checks the result with
+# scripts/check-archive.
+if [[ "$AZTEC_OS" == "linux" ]]; then
+    echo "  Removing .linker-options and .deplibs sections..."
+    ${OBJCOPY:-objcopy} \
+        --remove-section=.linker-options \
+        --remove-section=.deplibs \
+        "$OUTPUT_CANDIDATE"
 fi
 
 ${AR:-ar} t "$OUTPUT_CANDIDATE" >/dev/null

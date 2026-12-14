@@ -39,6 +39,7 @@ The build script (`scripts/build-wrapper.sh`) downloads Aztec's pre-built `libbb
 - **Static archives** — `lib/<platform>/libbarretenberg.a` is tracked through Git LFS, so a clone with LFS gets an archive to link, but the Go module zip carries only the LFS pointer files. The GitHub Release assets (`libbarretenberg_<platform>.a`) are the distribution channel: consumers download them and verify them against checksums they commit themselves (xion: `scripts/download-barretenberg.sh` and `scripts/barretenberg-checksums.txt`). CI does not commit archives back to `main`; `main` changes only through pull requests.
 - **Linux musl (amd64 and arm64)** — `make build-linux_amd64_musl` / `make build-linux_arm64_musl` provision the SHA-256-pinned Zig 0.14.1 toolchain from `scripts/install-zig.sh`. Consumers select these archives with the `muslc` Go build tag and link with the same Zig toolchain; the result is fully static with the C++ runtime Zig bundles, so consumers install no libc++. The archives carry `wrapper/musl_compat.c` because Aztec's archive is compiled against glibc headers.
 - **Consumer link test** — `scripts/verify-static-link.sh` links the barretenberg test binary the way xion's release does and fails on an ELF interpreter, dynamic dependencies, a "statically linked applications requires" linker warning, a default stack request under 8 MiB (musl sizes threads from it), or skipped tests. `.github/workflows/consumer-link.yml` runs it inside `goreleaser-cross` on every PR and before every release.
+- **No embedded linker options** — Since go1.26.11, cmd/go refuses to link an archive on a `#cgo LDFLAGS -L` path whose ELF members carry `.linker-options` (`SHT_LLVM_LINKER_OPTIONS`) or `.deplibs` (`SHT_LLVM_DEPENDENT_LIBRARIES`) sections, or LTO data ("disallowed ELF embedded linker options section"). Aztec's pre-built objects each carry an empty `.linker-options` section, so `build-wrapper.sh` compiles the wrapper with `-fno-autolink` and removes both sections from every member with `objcopy` (`$OBJCOPY`; use `llvm-objcopy` when cross-building on a host whose binutils lack the target). `scripts/check-archive` (`make check-archive`) mirrors cmd/go's rules for ELF and Mach-O members; CI runs it on every archive and builds and tests with go1.26.12.
 - **CGo paths** — `${SRCDIR}` in link files resolves to `barretenberg/`, so paths to `lib/` and `include/` use `../` prefix.
 - **Platform-specific C++ stdlib** — All platforms link `libc++`. This is set in both the link_*.go files and build-wrapper.sh.
 - **Debug symbol stripping** — Build script strips debug symbols to reduce archive size (~544MB → ~48MB on darwin).
@@ -46,9 +47,9 @@ The build script (`scripts/build-wrapper.sh`) downloads Aztec's pre-built `libbb
 
 ## CI
 
-`.github/workflows/release.yml` builds every platform variant on push to main (when source files change) or on workflow_dispatch, and runs the consumer link test. The `assets` job collects the `libbarretenberg_<platform>.a` archives and `checksums.txt`. The `publish` job (main only, the one job with a write token) then uses `go-semantic-release` to determine the next semver from conventional commit messages and publishes a GitHub Release tagged at the built commit with those assets. Nothing is written to `main`. A `workflow_dispatch` on any other branch is a dry run that stops before `publish`.
+`.github/workflows/release.yml` builds every platform variant on push to main (when source files change), on a pushed `v*` tag, or on workflow_dispatch, and runs the consumer link test. Every job runs on Ubicloud: the org has no standard GitHub-hosted capacity, so a `macos-*` label never starts. The macOS archives are cross-built inside `goreleaser-cross` with its osxcross clang and macOS SDK, `AR=llvm-ar` and `STRIP=llvm-strip` (`.github/workflows/darwin-archives.yml`); the consumer link test links (but cannot run) the macOS test binaries there. The `assets` job collects the `libbarretenberg_<platform>.a` archives and `checksums.txt`. Only a pushed release tag publishes. The workflow never creates a tag, because a tag GitHub writes (`gh release create --target`, semantic-release) is lightweight and unsigned. To release, pick the next semver by hand and push a signed annotated tag on a commit of `main`: `git tag -s -m vX.Y.Z vX.Y.Z <sha> && git tag -v vX.Y.Z && git push origin vX.Y.Z`. The `release-tag` job (`scripts/check-release-tag.sh`) refuses a lightweight tag, a tag GitHub does not verify, a tag on another commit, or a commit not on `main`. The `publish` job (the one job with a write token) then creates the GitHub Release for that tag with `gh release create --verify-tag` and those assets. Nothing is written to `main`. A push to `main` or a `workflow_dispatch` is a build and test run that stops before `publish`.
 
-Conventional commit prefixes: `feat:` = minor bump, `fix:` = patch bump, `feat!:` or `BREAKING CHANGE:` = major bump.
+Version bumps follow the conventional commit prefixes since the last tag: `feat:` = minor, `fix:` = patch, `feat!:` or `BREAKING CHANGE:` = major.
 
 ## Testing
 
@@ -64,7 +65,7 @@ This wraps Aztec's barretenberg library from [aztec-packages](https://github.com
 2. Update SHA256 checksums for all upstream platform tarballs
 3. Rebuild: `make build-all`
 4. Run tests
-5. Push to main (CI will create a release with the new archives)
+5. Merge to main, then push a signed annotated release tag (see CI) so the release workflow publishes the new archives
 
 ## CRS (Common Reference String)
 
