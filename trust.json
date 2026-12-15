@@ -1,9 +1,10 @@
 {
   "files": {
-    "memory/INDEX.md": "8bafa898b2eca4d1176b6912273bb7713dc768feb0425fc8f304ce266b20c046",
-    "memory/notes/linux-archive-inherited-linker-metadata.md": "e3defdbfe940e348c634c3bf93082f6798ef10ec1974c085f6351fb36003955b",
+    "memory/INDEX.md": "cf8001dd78aa97f49a1d3a9fa6855c4886a69a964f79f87e2fb63798a5662505",
+    "memory/notes/linux-archive-inherited-linker-metadata.md": "9a1bfe762504b6d315fedeb0f8391abcba784bcd33de5ffd979f14b4153ccde1",
+    "memory/notes/release-archive-module-directory-contract.md": "9b6b62ff6e1ed1d142843de991f67675922c6f7db7336e2521788d35e651b706",
     "stats.json": "5cdb931c1a0bf6e390ca238fbfa4d23b3e53929223c574e7ebb5f1f3a9b3396f"
   },
-  "sealed": "ba17053b39b5a3f250a6ec7349e23a29c0758682",
+  "sealed": "6196507ac1632680818101b69596214309d28621",
   "version": 1
 }

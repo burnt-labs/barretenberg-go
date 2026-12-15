@@ -1,13 +1,14 @@
 ---
-title: Linux archive merging preserves upstream linker metadata
+title: Linux archives require whole-archive linker-metadata sanitation
 type: gotcha
-scope: "{scripts/build-wrapper.sh,barretenberg/link_linux_*.go}"
-confidence: 0.96
+scope: "{scripts/build-wrapper.sh,scripts/check-archive/**,barretenberg/link_linux_*.go}"
+confidence: 0.99
 sources: [25]
-updated: 2026-12-13
+updated: 2026-12-15
 ---
-The Linux archive build copies Aztec's archive wholesale and appends the wrapper; recompiling the wrapper alone cannot sanitize metadata in upstream members.
-`scripts/build-wrapper.sh` copies `BB_EXTERNAL_A` to `OUTPUT_CANDIDATE`, runs `ar rcs`, then only best-effort `strip --strip-debug` before publishing it.
-The checked-out script has no explicit removal of `.linker-options` or `.deplibs`; PR #25 proposes that sanitation for Go's embedded-linker-options checks.
-Review sanitation at the whole-archive/member level, not just wrapper compiler flags, and do not treat successful debug stripping or `ar t` as proof that linker-option sections are absent.
-All four Linux `link_*.go` variants explicitly link `-lc++ -lm -lpthread`; those dependencies are declared independently of embedded autolink metadata.
+The build copies Aztec's archive wholesale and appends the wrapper, so wrapper compiler flags alone cannot sanitize upstream members.
+`scripts/build-wrapper.sh` uses `-fno-autolink` for the wrapper, then mandatory `${OBJCOPY:-objcopy}` removal of `.linker-options` and `.deplibs` from the merged Linux archive before publishing it.
+Go 1.26.11+ rejects ELF embedded-linker-option sections even when empty; best-effort debug stripping and `ar t` are not sufficient checks.
+`scripts/check-archive` inspects every ELF/Mach-O member for disallowed linker metadata and LTO; release CI runs it before uploading archives.
+Explicit `link_linux_*.go` LDFLAGS supply the runtime libraries independently of autolink metadata.
+Review build changes for sanitation of the entire merged archive, not just newly compiled objects. See [[release-archive-module-directory-contract]].
