@@ -83,7 +83,11 @@ Primary consumer is [xion](https://github.com/burnt-labs/xion) (`x/zk/` module) 
 ## Learned rules
 
 <!-- tribunal:learned-rules:start -->
+
 - Put shared agent instructions in `AGENTS.md`; keep `CLAUDE.md` as the single line `@AGENTS.md` rather than duplicating those instructions, and retain `.github/copilot-instructions.md` as a separate instruction file.
 
+- When retrieving native errors across CGo calls, pin the goroutine with `runtime.LockOSThread` before the error-producing call until error retrieval and clearing finish, and copy the message with `C.GoString` before calling `bb_clear_last_error`.
+
 - Tribunal's data for this repository (review guidance, memory notes and feedback records) is kept at https://github.com/burnt-labs/barretenberg-go/tree/tribunal/data; what is kept and who can read it: https://github.com/burnt-labs/tribunal/blob/main/docs/data-policy.md. It is private: ask a Tribunal maintainer for read access.
+
 <!-- tribunal:learned-rules:end -->
