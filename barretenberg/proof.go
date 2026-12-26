@@ -28,6 +28,10 @@ func ParseProof(data []byte) (*Proof, error) {
 		return nil, fmt.Errorf("%w: data too small (%d bytes, minimum %d)", ErrInvalidProof, len(data), minProofSize)
 	}
 
+	if len(data)%FieldElementSize != 0 {
+		return nil, fmt.Errorf("%w: length %d is not a multiple of %d", ErrInvalidProof, len(data), FieldElementSize)
+	}
+
 	// Make a copy to ensure immutability
 	proofCopy := make([]byte, len(data))
 	copy(proofCopy, data)
