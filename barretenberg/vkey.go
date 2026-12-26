@@ -5,12 +5,13 @@ import (
 	"fmt"
 )
 
-// Validation limits for Barretenberg verification keys (heuristics to reject
-// obviously invalid or abusive vkeys without relying only on native parse).
 const (
-	// MinVKeySizeBytes is a heuristic minimum; smaller payloads are rejected
-	// before calling into the native library (avoids C round-trip for garbage).
-	MinVKeySizeBytes = 256
+	// VKeySizeBytes is the exact size of a serialized UltraHonk ZK verification
+	// key: 3 header fields and 28 commitments of 4 fields each. The native parser
+	// reads this many bytes whatever it is given, so no other size may reach it.
+	VKeySizeBytes = (3 + 28*4) * FieldElementSize
+	// MinVKeySizeBytes is the smallest accepted size. Every key has the same size.
+	MinVKeySizeBytes = VKeySizeBytes
 	// MinCircuitSize is the minimum circuit size; native returns 0 on error.
 	MinCircuitSize = 1
 )
@@ -23,7 +24,8 @@ type VerificationKey struct {
 }
 
 // ParseVerificationKey parses a verification key from binary data.
-// The data should be in the Barretenberg UltraHonk verification key format.
+// The data must be a Barretenberg UltraHonk ZK verification key of exactly
+// VKeySizeBytes; any other size fails with ErrInvalidVKey.
 //
 // The caller must call Close() when done with the verification key to release
 // native resources. Alternatively, the key will be cleaned up by the garbage
@@ -111,8 +113,8 @@ func (vk *VerificationKey) IsClosed() bool {
 
 // ValidateVerificationKeyBytes validates verification key bytes so they are
 // appropriate and usable as an UltraHonk vkey. It enforces: non-empty data,
-// optional max size, minimum size heuristic, successful native parse, and
-// post-parse semantic checks (num public inputs and circuit size).
+// optional max size, exact key size, successful native parse, and post-parse
+// semantic checks (num public inputs and circuit size).
 // If maxSizeBytes is > 0, len(data) must not exceed it (same as Groth16's
 // ValidateVKeyByteSize / ValidateVKeyBytes).
 func ValidateVerificationKeyBytes(data []byte, maxSizeBytes uint64) error {
@@ -122,10 +124,6 @@ func ValidateVerificationKeyBytes(data []byte, maxSizeBytes uint64) error {
 	if maxSizeBytes > 0 && uint64(len(data)) > maxSizeBytes {
 		return fmt.Errorf("%w: vkey size %d exceeds max %d", ErrInvalidVKey, len(data), maxSizeBytes)
 	}
-	if len(data) < MinVKeySizeBytes {
-		return fmt.Errorf("%w: data too small (%d bytes, minimum %d)", ErrInvalidVKey, len(data), MinVKeySizeBytes)
-	}
-
 	vk, err := ParseVerificationKey(data)
 	if err != nil {
 		return err

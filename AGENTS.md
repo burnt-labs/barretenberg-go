@@ -57,13 +57,15 @@ Tests use binary test vectors in `barretenberg/testdata/statics/`. These should 
 
 Run tests: `go test -v -count=1 ./barretenberg/`
 
+Upstream's `from_buffer` does not know where its input ends, so every length is checked before bytes reach it, in Go and again in the wrapper: a key is exactly `VKeySizeBytes`, a proof and the public inputs are whole 32-byte elements. `barretenberg/input_checks_test.go` covers this and holds the fuzz targets (`FuzzParseVerificationKey`, `FuzzParseProof`, `FuzzVerifyWithBytes`), which CI runs for 60 s each on every PR and release build. Run one with `go test ./barretenberg/ -run '^$' -fuzz '^FuzzVerifyWithBytes$' -fuzztime 60s`.
+
 ## Upstream dependency
 
 This wraps Aztec's barretenberg library from [aztec-packages](https://github.com/AztecProtocol/aztec-packages). The pinned version is in `checksums.json` under `aztec_tag`. To upgrade:
 
 1. Update `aztec_tag` in checksums.json
 2. Update SHA256 checksums for all upstream platform tarballs
-3. Rebuild: `make build-all`
+3. Rebuild: `make build-all`. If the key format changed, a `static_assert` in the wrapper fails: update `BB_VKEY_SIZE` and `VKeySizeBytes`
 4. Run tests
 5. Merge to main, then push a signed annotated release tag (see CI) so the release workflow publishes the new archives
 

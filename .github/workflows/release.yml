@@ -87,6 +87,24 @@ jobs:
         if: matrix.cross_compile != true
         run: go test -v -count=1 ./...
 
+      # Each fuzz target also runs its seed inputs as part of the tests above.
+      - name: Fuzz key parsing, proof parsing and verification
+        if: matrix.cross_compile != true
+        run: |
+          for target in FuzzParseVerificationKey FuzzParseProof FuzzVerifyWithBytes; do
+            go test ./barretenberg/ -run '^$' -fuzz "^${target}\$" -fuzztime 60s
+          done
+
+      # Go writes the input that failed to testdata/fuzz; without it the failure
+      # cannot be reproduced.
+      - name: Upload failing fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-${{ matrix.platform }}
+          path: barretenberg/testdata/fuzz/
+          if-no-files-found: ignore
+
       - name: Verify static musl link
         if: matrix.musl == true
         run: ./scripts/verify-static-link.sh ${{ matrix.aztec_arch }} "${RUNNER_TEMP}/barretenberg.test"

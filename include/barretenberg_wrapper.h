@@ -15,6 +15,11 @@
 extern "C" {
 #endif
 
+/* Size in bytes of a serialized UltraHonk ZK verification key: 3 header fields and
+ * 28 commitments of 4 fields, 32 bytes each. The wrapper checks it at compile time
+ * against the Aztec version it is built with. */
+#define BB_VKEY_SIZE 3680
+
 /* Error codes returned by bb_ functions */
 typedef enum {
     BB_SUCCESS = 0,
@@ -35,7 +40,7 @@ typedef struct bb_vkey_t bb_vkey_t;
  * Parse a verification key from binary data.
  *
  * @param data      Pointer to the binary verification key data
- * @param len       Length of the data in bytes
+ * @param len       Length of the data in bytes, which must be BB_VKEY_SIZE
  * @return          Pointer to the verification key handle, or NULL on failure
  *
  * On failure, use bb_get_last_error() to retrieve the error message.
@@ -71,14 +76,14 @@ uint64_t bb_vkey_circuit_size(const bb_vkey_t* vkey);
  *
  * @param vkey          Pointer to the verification key handle
  * @param proof         Pointer to the proof data
- * @param proof_len     Length of the proof data in bytes
+ * @param proof_len     Length of the proof data in bytes, a multiple of 32
  * @param public_inputs Pointer to serialized public inputs (32-byte field elements concatenated)
  * @param pub_len       Total length of public inputs data in bytes
  * @param num_inputs    Number of public input field elements
  * @return              BB_SUCCESS if verification succeeds, error code otherwise
  *
  * Note: public_inputs should contain num_inputs field elements, each serialized
- * as a 32-byte big-endian value. The total length pub_len should equal
+ * as a 32-byte big-endian value. The total length pub_len must equal
  * num_inputs * 32.
  */
 bb_error_t bb_verify_proof(

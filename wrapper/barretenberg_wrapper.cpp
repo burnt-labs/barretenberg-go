@@ -14,6 +14,7 @@
 
 // Barretenberg headers
 #include "barretenberg/common/serialize.hpp"          // from_buffer<T>, many_from_buffer
+#include "barretenberg/constants.hpp"                 // CONST_PROOF_SIZE_LOG_N
 #include "barretenberg/flavor/ultra_zk_flavor.hpp"    // UltraZKFlavor
 #include "barretenberg/ultra_honk/ultra_verifier.hpp" // UltraVerifier_
 #include "barretenberg/srs/global_crs.hpp"            // init_net_crs_factory, bb_crs_path
@@ -43,6 +44,14 @@ namespace
     using Flavor = bb::UltraZKFlavor;
     using VerificationKey = Flavor::VerificationKey;
 
+    constexpr size_t FIELD_SIZE = 32; // bytes per serialized field element
+
+    // from_buffer does not know where its input ends: it reads this many bytes
+    // whatever the length, and many_from_buffer drops an incomplete last element.
+    // Every length is therefore checked before the bytes reach them.
+    constexpr size_t VKEY_SIZE = VerificationKey::calc_num_data_types() * FIELD_SIZE;
+    static_assert(VKEY_SIZE == BB_VKEY_SIZE, "update BB_VKEY_SIZE and VKeySizeBytes with the Aztec version");
+
     // Wrapper struct for verification key — stores raw bytes for fresh deserialization
     struct bb_vkey_impl
     {
@@ -67,12 +76,21 @@ extern "C"
             return nullptr;
         }
 
-        // Minimum reasonable size for an UltraHonk verification key
-        constexpr size_t MIN_VKEY_SIZE = 1024;
-        if (len < MIN_VKEY_SIZE)
+        if (len != VKEY_SIZE)
         {
-            set_last_error("verification key data too small");
+            set_last_error("invalid verification key length: expected " + std::to_string(VKEY_SIZE) +
+                           " bytes, got " + std::to_string(len));
             return nullptr;
+        }
+
+        // Each header field is read as a uint64, silently dropping the bytes above.
+        for (size_t i = 0; i < 3 * FIELD_SIZE; ++i)
+        {
+            if (i % FIELD_SIZE < FIELD_SIZE - sizeof(uint64_t) && data[i] != 0)
+            {
+                set_last_error("verification key header field exceeds 64 bits");
+                return nullptr;
+            }
         }
 
         try
@@ -84,6 +102,21 @@ extern "C"
             auto vk = std::make_shared<VerificationKey>(
                 from_buffer<VerificationKey>(vk_bytes));
 
+            // The header is read as three uint64 values, which nothing upstream
+            // relates to each other. A larger log size would overflow the shift.
+            if (vk->log_circuit_size == 0 || vk->log_circuit_size > bb::CONST_PROOF_SIZE_LOG_N)
+            {
+                set_last_error("verification key has an invalid circuit size");
+                return nullptr;
+            }
+            const uint64_t circuit_size = 1ULL << vk->log_circuit_size;
+            if (vk->pub_inputs_offset > circuit_size ||
+                vk->num_public_inputs > circuit_size - vk->pub_inputs_offset)
+            {
+                set_last_error("verification key has more public inputs than its circuit can hold");
+                return nullptr;
+            }
+
             // Allocate the wrapper struct
             auto *impl = new (std::nothrow) bb_vkey_impl();
             if (impl == nullptr)
@@ -94,8 +127,8 @@ extern "C"
 
             impl->vk_bytes = std::move(vk_bytes);
             impl->vk = vk;
-            impl->num_public_inputs = vk->num_public_inputs;
-            impl->circuit_size = 1ULL << vk->log_circuit_size;
+            impl->num_public_inputs = static_cast<uint32_t>(vk->num_public_inputs);
+            impl->circuit_size = circuit_size;
 
             return reinterpret_cast<bb_vkey_t *>(impl);
         }
@@ -171,24 +204,23 @@ extern "C"
             return BB_ERR_INVALID_PROOF;
         }
 
-        // Validate public inputs size
-        constexpr size_t FIELD_SIZE = 32; // 32 bytes per field element
-        size_t expected_pub_len = num_inputs * FIELD_SIZE;
-        if (num_inputs > 0)
+        if (proof_len % FIELD_SIZE != 0)
         {
-            if (public_inputs == nullptr)
-            {
-                set_last_error("null public inputs with non-zero count");
-                return BB_ERR_INVALID_PUBLIC_INPUTS;
-            }
-            if (pub_len != expected_pub_len)
-            {
-                std::ostringstream oss;
-                oss << "invalid public inputs length: expected " << expected_pub_len
-                    << " bytes (" << num_inputs << " inputs * 32), got " << pub_len;
-                set_last_error(oss.str());
-                return BB_ERR_INVALID_PUBLIC_INPUTS;
-            }
+            set_last_error("invalid proof length: " + std::to_string(proof_len) + " is not a multiple of 32");
+            return BB_ERR_INVALID_PROOF;
+        }
+
+        // Compare by division: num_inputs * FIELD_SIZE can overflow.
+        if (pub_len % FIELD_SIZE != 0 || pub_len / FIELD_SIZE != num_inputs)
+        {
+            set_last_error("invalid public inputs length: " + std::to_string(pub_len) + " bytes for " +
+                           std::to_string(num_inputs) + " inputs of 32");
+            return BB_ERR_INVALID_PUBLIC_INPUTS;
+        }
+        if (num_inputs > 0 && public_inputs == nullptr)
+        {
+            set_last_error("null public inputs with non-zero count");
+            return BB_ERR_INVALID_PUBLIC_INPUTS;
         }
 
         try

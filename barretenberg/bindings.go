@@ -8,6 +8,7 @@ package barretenberg
 import "C"
 
 import (
+	"fmt"
 	"runtime"
 	"sync"
 	"unsafe"
@@ -23,9 +24,13 @@ type vkeyHandle struct {
 // newVKeyHandle creates a new vkeyHandle from raw bytes.
 // The caller is responsible for calling Close() when done.
 func newVKeyHandle(data []byte) (*vkeyHandle, error) {
-	if len(data) == 0 {
-		return nil, ErrInvalidVKey
+	if len(data) != VKeySizeBytes {
+		return nil, fmt.Errorf("%w: expected %d bytes, got %d", ErrInvalidVKey, VKeySizeBytes, len(data))
 	}
+
+	// The error message is kept per OS thread, see getLastError.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 
 	// Pin the data slice to prevent GC from moving it during the C call
 	var pinner runtime.Pinner
@@ -77,6 +82,9 @@ func (h *vkeyHandle) numPublicInputs() (int, error) {
 		return 0, ErrClosed
 	}
 
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
 	n := C.bb_vkey_num_public_inputs(h.ptr)
 	if n < 0 {
 		return 0, getLastError(errCodeInvalidVKey)
@@ -108,15 +116,15 @@ func (h *vkeyHandle) verifyProof(proof, publicInputs []byte, numInputs int) erro
 		return ErrClosed
 	}
 
-	if len(proof) == 0 {
-		return ErrInvalidProof
+	if len(proof) == 0 || len(proof)%FieldElementSize != 0 {
+		return fmt.Errorf("%w: length %d is not a positive multiple of %d", ErrInvalidProof, len(proof), FieldElementSize)
+	}
+	if len(publicInputs)%FieldElementSize != 0 || len(publicInputs)/FieldElementSize != numInputs {
+		return fmt.Errorf("%w: %d bytes for %d inputs of %d", ErrInvalidPublicInputs, len(publicInputs), numInputs, FieldElementSize)
 	}
 
-	// Validate public inputs size
-	expectedLen := numInputs * 32
-	if numInputs > 0 && len(publicInputs) != expectedLen {
-		return ErrInvalidPublicInputs
-	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 
 	// Pin memory to prevent GC from moving it during the C call
 	var pinner runtime.Pinner
@@ -146,14 +154,16 @@ func (h *vkeyHandle) verifyProof(proof, publicInputs []byte, numInputs int) erro
 }
 
 // getLastError retrieves the last error message from the C library.
+//
+// The library keeps the message per OS thread and reuses its memory, so the
+// caller must hold runtime.LockOSThread since the call that failed: on another
+// thread the message would be missing or, worse, change while it is copied.
 func getLastError(code int) error {
-	errStr := C.bb_get_last_error()
-	C.bb_clear_last_error()
-
 	var detail string
-	if errStr != nil {
+	if errStr := C.bb_get_last_error(); errStr != nil {
 		detail = C.GoString(errStr)
 	}
+	C.bb_clear_last_error() // only after the copy, because it empties the string
 
 	return errorFromCode(code, detail)
 }
