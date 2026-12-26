@@ -1,10 +1,11 @@
 {
   "files": {
-    "memory/INDEX.md": "cf8001dd78aa97f49a1d3a9fa6855c4886a69a964f79f87e2fb63798a5662505",
+    "memory/INDEX.md": "ba13953f47085fea482b6679ccec0fbbd1f2e18964cfb2a6c208e7dfa017f465",
     "memory/notes/linux-archive-inherited-linker-metadata.md": "9a1bfe762504b6d315fedeb0f8391abcba784bcd33de5ffd979f14b4153ccde1",
+    "memory/notes/native-error-thread-and-lifetime-contract.md": "8c74ff1ad6ba746e9e8cd37f5849601096ca64ea297b5438af73f8e792d96146",
     "memory/notes/release-archive-module-directory-contract.md": "9b6b62ff6e1ed1d142843de991f67675922c6f7db7336e2521788d35e651b706",
     "stats.json": "15fa60d1d4a8d2cb758787c5fa4ce905690d83180a2d74560154b82156cd005d"
   },
-  "sealed": "4e088c6419734d668c75b6aaf879587e74ec17da",
+  "sealed": "5c5dffdf4e404e4733f9e34fd2f97997700de967",
   "version": 1
 }
