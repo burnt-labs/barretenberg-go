@@ -1,11 +1,12 @@
 {
   "files": {
-    "memory/INDEX.md": "ba13953f47085fea482b6679ccec0fbbd1f2e18964cfb2a6c208e7dfa017f465",
+    "memory/INDEX.md": "fd6ea007b05b5efe636884fc27a840114546752787d7cc85957fb88be7a1a87f",
     "memory/notes/linux-archive-inherited-linker-metadata.md": "9a1bfe762504b6d315fedeb0f8391abcba784bcd33de5ffd979f14b4153ccde1",
-    "memory/notes/native-error-thread-and-lifetime-contract.md": "8c74ff1ad6ba746e9e8cd37f5849601096ca64ea297b5438af73f8e792d96146",
+    "memory/notes/native-deserialization-length-boundary.md": "639af6eda7eda553f7a4eaacb289b811e98ac348c03b1b411d8b17a3a75c3cef",
+    "memory/notes/native-error-thread-and-lifetime-contract.md": "14bc7aed837f1da579893cc150e5ac70fe4d4bb04cf44534695e91f28fe58504",
     "memory/notes/release-archive-module-directory-contract.md": "9b6b62ff6e1ed1d142843de991f67675922c6f7db7336e2521788d35e651b706",
     "stats.json": "1244b8204c3b2577690121dfd4ee93817fa5ddf916606596f6221d4a42c365c8"
   },
-  "sealed": "4ad653c8b732b3875dad9b8ff7d977b9958394c3",
+  "sealed": "97dc65f7324b823f86880984bf6f6d0cb17ebb52",
   "version": 1
 }
