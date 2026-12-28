@@ -5,8 +5,8 @@
     "memory/notes/native-deserialization-length-boundary.md": "639af6eda7eda553f7a4eaacb289b811e98ac348c03b1b411d8b17a3a75c3cef",
     "memory/notes/native-error-thread-and-lifetime-contract.md": "14bc7aed837f1da579893cc150e5ac70fe4d4bb04cf44534695e91f28fe58504",
     "memory/notes/release-archive-module-directory-contract.md": "9b6b62ff6e1ed1d142843de991f67675922c6f7db7336e2521788d35e651b706",
-    "stats.json": "1244b8204c3b2577690121dfd4ee93817fa5ddf916606596f6221d4a42c365c8"
+    "stats.json": "0bcca0f7e7def599c013b1a207f91a5a898f89238887b37997732819ee15dfeb"
   },
-  "sealed": "97dc65f7324b823f86880984bf6f6d0cb17ebb52",
+  "sealed": "073d9e3ebaba50418b5a0a46a819860b48165b63",
   "version": 1
 }
